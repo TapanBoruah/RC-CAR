@@ -6,14 +6,6 @@ Built as a rugged base for robotics competitions, sand rovers and outdoor robot 
 
 ---
 
-## 📸 Demo
-
-> Photos of the rover and a driving video will be added here.
-
-<!-- ![Rover](docs/rover.jpg) -->
-
----
-
 ## ⚙️ Features
 
 - 📡 FlySky FS-i6 radio control (2 channels: throttle + steering)
