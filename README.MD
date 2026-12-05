@@ -1,123 +1,106 @@
-# 🚗 ESP32 FlySky RC Car using BTS7960
+# 🚗 ESP32 RC Rover (FlySky + BTS7960)
 
-This project is a **high-power RC car** controlled using a **FlySky FS-i6 transmitter** and an **ESP32 microcontroller**.  
-The car uses **high-torque Johnson motors** driven by the **BTS7960 motor driver**, which can handle high current loads required for robotic rover applications.
+A **high-torque RC rover** driven by Johnson DC motors through BTS7960 high-current motor drivers. An **ESP32** reads the throttle and steering channels from a **FlySky FS-i6** receiver and turns them into differential-drive (tank-style) motor commands.
 
-The ESP32 reads PWM signals from the FlySky receiver and converts them into motor control signals for differential drive.
-
-This setup is suitable for **RC rovers, robotics competitions, sand rovers, and outdoor robotic vehicles**.
+Built as a rugged base for robotics competitions, sand rovers and outdoor robot vehicles.
 
 ---
 
-# ⚙️ Features
+## 📸 Demo
 
-- 📡 FlySky RC control
-- ⚡ High power motor driver (BTS7960)
-- 🧠 ESP32 based control
-- 🚙 Differential drive system
-- 🔋 Battery powered rover platform
-- 🛠 Suitable for robotics competitions and research projects
+> Photos of the rover and a driving video will be added here.
+
+<!-- ![Rover](docs/rover.jpg) -->
 
 ---
 
-# 🧰 Components Used
+## ⚙️ Features
 
-| Component | Description |
-|-----------|-------------|
-| ESP32 | Main microcontroller |
-| FlySky FS-i6 Transmitter | Remote controller |
-| FlySky Receiver | PWM signal output |
-| BTS7960 Motor Driver | High current motor driver |
-| Johnson DC Motors | High torque motors |
-| Wheels | Off-road rover wheels |
-| Li-Po / Li-Ion Battery | Power supply |
-| RC Chassis | Vehicle body |
+- 📡 FlySky FS-i6 radio control (2 channels: throttle + steering)
+- 🧠 ESP32 reads receiver PWM pulses with `pulseIn()`
+- ⚡ BTS7960 drivers handle the high current of Johnson motors
+- 🚙 Differential drive: forward, reverse, and spin turns left and right
+- 🎚️ Dead-band around stick centre (1400–1600 µs), so the rover stops when the sticks are released
+- 🖥️ Live throttle and steering readings on the serial monitor (115200 baud)
 
 ---
 
-# 🔌 Hardware Connections
+## 🧰 Components
 
-## Receiver → ESP32
+| Component | Purpose |
+|---|---|
+| ESP32 dev board | Main controller |
+| FlySky FS-i6 transmitter + receiver | Radio control |
+| BTS7960 motor driver(s) | High-current motor control |
+| Johnson DC gear motors | High-torque drive |
+| Off-road wheels + chassis | Body |
+| Li-ion / Li-Po battery (12 V–24 V) | Main power |
+| Buck converter (set to 5 V) | Powers the ESP32 and receiver |
 
-| Receiver Channel | Function | ESP32 Pin |
+---
+
+## 🔌 Wiring
+
+Pin numbers match `rccar.ino`. For full power wiring, see [WIRING.md](WIRING.md).
+
+**Receiver → ESP32**
+
+| Receiver | Function | ESP32 pin |
 |---|---|---|
 | CH1 | Steering | GPIO34 |
 | CH2 | Throttle | GPIO35 |
-| VCC | Power | 5V |
-| GND | Ground | GND |
+| VCC / GND | 5 V from buck converter | – |
+
+**ESP32 → motor drivers**
+
+| ESP32 pin | Code name | Drives |
+|---|---|---|
+| GPIO26 | `IN1` | Left side, forward |
+| GPIO27 | `IN2` | Left side, reverse |
+| GPIO14 | `IN3` | Right side, forward |
+| GPIO12 | `IN4` | Right side, reverse |
+
+> GPIO12 is an ESP32 strapping pin. If the board fails to boot with the driver connected, move `IN4` to a different GPIO and update the code.
+
+⚠️ All grounds must be shared. Power the BTS7960 straight from the battery, use thick wires for motor power, and set the buck converter to 5 V **before** connecting the ESP32.
 
 ---
 
-## ESP32 → BTS7960
+## 🧠 How it works
 
-| BTS7960 Pin | ESP32 Pin |
-|---|---|
-| RPWM | GPIO26 |
-| LPWM | GPIO27 |
-| R_EN | GPIO14 |
-| L_EN | GPIO12 |
-| VCC | 5V |
-| GND | GND |
+```
+FlySky FS-i6 ──radio──► Receiver ──PWM (1000–2000 µs)──► ESP32 ──► BTS7960 ──► Johnson motors
+```
 
-Motor terminals connect to **BTS7960 OUT+ and OUT-**.
-
----
-
-# 🧠 Working Principle
-
-1. The FlySky transmitter sends control signals.
-2. The receiver outputs PWM signals for throttle and steering.
-3. The ESP32 reads the PWM pulse width.
-4. Based on joystick position, the ESP32 controls the motors:
-   - Forward
-   - Backward
-   - Left turn
-   - Right turn
-5. The BTS7960 motor driver powers the Johnson motors accordingly.
+| Signal | Pulse width | Action |
+|---|---|---|
+| Throttle (CH2) | > 1600 µs | Forward |
+| Throttle (CH2) | < 1400 µs | Reverse |
+| Throttle (CH2) | 1400–1600 µs | Stop |
+| Steering (CH1) | > 1600 µs | Spin right (overrides throttle) |
+| Steering (CH1) | < 1400 µs | Spin left (overrides throttle) |
 
 ---
 
-# 📂 Project Structure
+## ▶️ Build and run
 
----│
-├── rccar.ino
-├── README.md
-└── images
-└── videos
-
-# ▶️ How to Run
-
-1. Install Arduino IDE
-2. Install ESP32 board package
-3. Connect ESP32 via USB
-4. Upload the `rccar.ino` code
-5. Bind FlySky transmitter with receiver
-6. Power the rover using a battery
-7. Control the rover using the FlySky controller
+1. Install the Arduino IDE and the **ESP32 board package**.
+2. Open `rccar.ino`, select your ESP32 board and port, and upload.
+3. Bind the FS-i6 transmitter to the receiver.
+4. Power the rover from the battery and drive it with the sticks.
+5. Open the serial monitor at 115200 baud to check the pulse readings.
 
 ---
 
-# 📡 Control Mapping
+## 🚀 Future work
 
-| Joystick | Action |
-|--------|--------|
-| Up | Forward |
-| Down | Reverse |
-| Left | Turn Left |
-| Right | Turn Right |
+- Proportional speed control with ESP32 PWM (`ledcWrite`) instead of on/off
+- Smooth mixing of throttle and steering for curved turns
+- Fail-safe: stop the motors if the receiver signal is lost
+- Battery voltage monitoring
 
 ---
 
-# 🚀 Applications
+## 👤 Author
 
-- Robotics competitions
-- Sand rover robots
-- RC robotic platforms
-- Autonomous robotics research
-- Outdoor robotic vehicles
-
----
-
-# 👨‍💻 Author
-
-**Tapan Boruah**
+**Tapan Boruah**, Mechanical Engineering, NIT Arunachal Pradesh · [GitHub](https://github.com/TapanBoruah) · [Portfolio](https://tapanboruah.vercel.app)
